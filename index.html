@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Site Cloner — Clone Any Website with AI</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧬</text></svg>">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+    :root {
+      --bg: #0a0a0f;
+      --card: #12121a;
+      --border: #1e1e2e;
+      --text: #e4e4f0;
+      --muted: #8888a8;
+      --accent: #6366f1;
+      --accent2: #8b5cf6;
+      --success: #22c55e;
+      --warn: #f59e0b;
+      --glow: rgba(99, 102, 241, 0.15);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Animated background */
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(99, 102, 241, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(99, 102, 241, 0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      z-index: 0;
+    }
+
+    .bg-glow {
+      position: fixed;
+      width: 600px;
+      height: 600px;
+      border-radius: 50%;
+      filter: blur(120px);
+      opacity: 0.12;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .bg-glow-1 { top: -200px; left: -100px; background: var(--accent); }
+    .bg-glow-2 { bottom: -200px; right: -100px; background: var(--accent2); }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Header */
+    header {
+      padding: 24px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: -0.5px;
+    }
+    .logo-icon {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+    .badge {
+      background: rgba(34, 197, 94, 0.1);
+      color: var(--success);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 1px solid rgba(34, 197, 94, 0.2);
+    }
+    .stars-count {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--warn);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    /* Hero */
+    .hero {
+      text-align: center;
+      padding: 60px 0 40px;
+    }
+    .hero h1 {
+      font-size: clamp(36px, 6vw, 64px);
+      font-weight: 900;
+      letter-spacing: -2px;
+      line-height: 1.1;
+      background: linear-gradient(135deg, #fff 0%, #c7c7ff 50%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero p {
+      color: var(--muted);
+      font-size: 18px;
+      max-width: 640px;
+      margin: 20px auto 0;
+      line-height: 1.6;
+    }
+
+    /* Clone Interface */
+    .clone-section {
+      margin: 40px 0;
+    }
+    .clone-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+    .clone-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .dot-r { background: #ff5f57; }
+    .dot-y { background: #febc2e; }
+    .dot-g { background: #28c840; }
+    .clone-header span { margin-left: 8px; }
+
+    .clone-body {
+      padding: 32px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .url-input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      color: var(--text);
+      font-size: 15px;
+      font-family: 'JetBrains Mono', monospace;
+      outline: none;
+      transition: border-color 0.3s;
+    }
+    .url-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--glow);
+    }
+    .url-input::placeholder { color: #444466; }
+
+    .clone-btn {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 28px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    .clone-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 20px rgba(99, 102, 241, 0.3);
+    }
+    .clone-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Terminal Output */
+    .terminal {
+      background: #08080e;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      line-height: 1.8;
+      min-height: 300px;
+      max-height: 500px;
+      overflow-y: auto;
+    }
+    .terminal::-webkit-scrollbar { width: 6px; }
+    .terminal::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+
+    .term-line {
+      opacity: 0;
+      animation: fadeIn 0.3s forwards;
+    }
+    .term-prefix { color: var(--success); }
+    .term-cmd { color: var(--accent); }
+    .term-info { color: var(--muted); }
+    .term-warn { color: var(--warn); }
+    .term-success { color: var(--success); }
+    .term-file { color: #f472b6; }
+    .term-url { color: #38bdf8; text-decoration: underline; }
+
+    .cursor-blink {
+      display: inline-block;
+      width: 8px;
+      height: 16px;
+      background: var(--success);
+      animation: blink 1s step-end infinite;
+      vertical-align: middle;
+      margin-left: 4px;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+    @keyframes fadeIn { to { opacity: 1; } }
+
+    /* Progress Bar */
+    .progress-wrap {
+      margin-top: 16px;
+      display: none;
+    }
+    .progress-wrap.active { display: block; }
+    .progress-bar-bg {
+      height: 6px;
+      background: var(--bg);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 3px;
+      transition: width 0.5s ease;
+    }
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Features */
+    .features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+      margin: 60px 0;
+    }
+    .feature-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+      transition: all 0.3s;
+    }
+    .feature-card:hover {
+      border-color: rgba(99, 102, 241, 0.3);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 24px rgba(99, 102, 241, 0.08);
+    }
+    .feature-icon {
+      width: 44px;
+      height: 44px;
+      background: var(--glow);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      margin-bottom: 16px;
+    }
+    .feature-card h3 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .feature-card p {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    /* Code block */
+    .code-section {
+      margin: 40px 0;
+    }
+    .code-section h2 {
+      font-size: 28px;
+      font-weight: 800;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+    .code-section .subtitle {
+      text-align: center;
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .code-block {
+      background: #08080e;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      line-height: 1.8;
+      overflow-x: auto;
+      position: relative;
+    }
+    .code-copy {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      background: var(--border);
+      border: none;
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+    }
+    .code-copy:hover { color: var(--text); }
+
+    /* Stats */
+    .stats {
+      display: flex;
+      justify-content: center;
+      gap: 48px;
+      margin: 48px 0;
+      flex-wrap: wrap;
+    }
+    .stat {
+      text-align: center;
+    }
+    .stat-num {
+      font-size: 36px;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .stat-label {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+
+    /* Workflow */
+    .workflow {
+      margin: 60px 0;
+      text-align: center;
+    }
+    .workflow h2 {
+      font-size: 28px;
+      font-weight: 800;
+      margin-bottom: 32px;
+    }
+    .workflow-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px;
+    }
+    .step {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px 20px;
+      position: relative;
+    }
+    .step-num {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 800;
+      margin: 0 auto 16px;
+    }
+    .step h3 {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .step p {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    /* Agents */
+    .agents-section {
+      margin: 60px 0;
+      text-align: center;
+    }
+    .agents-section h2 {
+      font-size: 28px;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+    .agents-section .subtitle {
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .agent-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+    }
+    .agent-tag {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.3s;
+    }
+    .agent-tag:hover {
+      border-color: var(--accent);
+      background: var(--glow);
+    }
+    .agent-tag .check { color: var(--success); font-size: 16px; }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      padding: 40px 0;
+      border-top: 1px solid var(--border);
+      margin-top: 60px;
+    }
+    footer p { color: var(--muted); font-size: 13px; }
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    /* Responsive */
+    @media (max-width: 640px) {
+      .input-row { flex-direction: column; }
+      .clone-btn { justify-content: center; }
+      .stats { gap: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <div class="container">
+    <header>
+      <div class="logo">
+        <div class="logo-icon">🧬</div>
+        AI Site Cloner
+      </div>
+      <div style="display: flex; align-items: center; gap: 16px;">
+        <span class="badge">MIT License</span>
+        <span class="stars-count">⭐ 20.7k</span>
+      </div>
+    </header>
+
+    <section class="hero">
+      <h1>Clone Any Website<br>With One Command</h1>
+      <p>Point an AI agent at any URL — it reverse-engineers the design, extracts tokens and assets, writes component specs, and builds a pixel-perfect Next.js replica. Zero manual coding.</p>
+    </section>
+
+    <div class="stats">
+      <div class="stat"><div class="stat-num">20.7k</div><div class="stat-label">GitHub Stars</div></div>
+      <div class="stat"><div class="stat-num">3k+</div><div class="stat-label">Forks</div></div>
+      <div class="stat"><div class="stat-num">14</div><div class="stat-label">AI Agents Supported</div></div>
+      <div class="stat"><div class="stat-num">&lt;5min</div><div class="stat-label">Avg Clone Time</div></div>
+    </div>
+
+    <section class="clone-section">
+      <div class="clone-card">
+        <div class="clone-header">
+          <span class="dot dot-r"></span>
+          <span class="dot dot-y"></span>
+          <span class="dot dot-g"></span>
+          <span>AI Site Cloner — Terminal</span>
+        </div>
+        <div class="clone-body">
+          <div class="input-row">
+            <input type="text" class="url-input" id="urlInput" placeholder="https://stripe.com" value="https://linear.app">
+            <button class="clone-btn" id="cloneBtn" onclick="startClone()">
+              <span>🧬</span> Clone Website
+            </button>
+          </div>
+          <div class="terminal" id="terminal">
+            <div class="term-line" style="animation-delay:0s"><span class="term-prefix">$</span> <span class="term-cmd">ai-clone</span> ready. Enter a URL and hit Clone.</div>
+            <div class="term-line" style="animation-delay:0.2s"><span class="term-info">→ Powered by Claude Code / Cursor / Windsurf / Codex</span></div>
+            <span class="cursor-blink" id="cursor"></span>
+          </div>
+          <div class="progress-wrap" id="progressWrap">
+            <div class="progress-bar-bg"><div class="progress-bar" id="progressBar"></div></div>
+            <div class="progress-label">
+              <span id="progressStep">Initializing...</span>
+              <span id="progressPct">0%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="workflow">
+      <h2>How It Works</h2>
+      <div class="workflow-steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <h3>Capture & Analyze</h3>
+          <p>The AI agent screenshots the target site, inspects the DOM, extracts design tokens (colors, fonts, spacing, breakpoints).</p>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <h3>Component Mapping</h3>
+          <p>It maps every section to a component spec — hero, navbar, features, footer — each with exact props and responsive behavior.</p>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <h3>Parallel Build</h3>
+          <p>Dispatches parallel builder tasks for each component. Uses Next.js + Tailwind + shadcn/ui for clean, production-ready code.</p>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <h3>Review & Deploy</h3>
+          <p>Assembles all components, runs visual diff checks, and serves the finished clone. Customize and deploy anywhere.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="features">
+      <div class="feature-card">
+        <div class="feature-icon">🎯</div>
+        <h3>Pixel-Perfect Cloning</h3>
+        <p>Extracts exact colors, fonts, spacing, gradients, and animations. Not just "similar" — pixel-accurate reproduction.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">⚡</div>
+        <h3>Parallel Processing</h3>
+        <p>Dispatches multiple AI builders simultaneously. A full landing page clone in under 5 minutes.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔧</div>
+        <h3>Clean, Modern Stack</h3>
+        <p>Outputs production-ready Next.js + TypeScript + Tailwind CSS + shadcn/ui components. Not spaghetti HTML.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🤖</div>
+        <h3>Multi-Agent Compatible</h3>
+        <p>Works with 14 AI agents — Claude Code, Cursor, Windsurf, Codex, Gemini, Copilot, Aider, and more.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📱</div>
+        <h3>Responsive by Default</h3>
+        <p>Cloned sites are responsive across all breakpoints. Mobile, tablet, desktop — just like the original.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔒</div>
+        <h3>MIT Licensed</h3>
+        <p>Fully open source. Use it for learning, prototyping, client work, or competitive analysis. No restrictions.</p>
+      </div>
+    </section>
+
+    <section class="agents-section">
+      <h2>Supported AI Agents</h2>
+      <p class="subtitle">Works with all major coding agents — pick your favorite</p>
+      <div class="agent-grid">
+        <div class="agent-tag"><span class="check">✓</span> Claude Code</div>
+        <div class="agent-tag"><span class="check">✓</span> Cursor</div>
+        <div class="agent-tag"><span class="check">✓</span> Windsurf</div>
+        <div class="agent-tag"><span class="check">✓</span> OpenAI Codex</div>
+        <div class="agent-tag"><span class="check">✓</span> Gemini CLI</div>
+        <div class="agent-tag"><span class="check">✓</span> GitHub Copilot</div>
+        <div class="agent-tag"><span class="check">✓</span> Aider</div>
+        <div class="agent-tag"><span class="check">✓</span> Trae CLI</div>
+        <div class="agent-tag"><span class="check">✓</span> Augment</div>
+        <div class="agent-tag"><span class="check">✓</span> OpenCode</div>
+        <div class="agent-tag"><span class="check">✓</span> Amazon Q</div>
+        <div class="agent-tag"><span class="check">✓</span> Cline</div>
+        <div class="agent-tag"><span class="check">✓</span> Grok</div>
+        <div class="agent-tag"><span class="check">✓</span> Qwen</div>
+      </div>
+    </section>
+
+    <section class="code-section">
+      <h2>Get Started in 3 Commands</h2>
+      <p class="subtitle">From zero to cloned website in under 60 seconds</p>
+      <div class="code-block">
+        <button class="code-copy" onclick="copyCode()">Copy</button>
+        <span class="term-info"># 1. Create from template</span><br>
+        <span class="term-prefix">$</span> gh repo create my-clone --template JCodesMore/ai-website-cloner-template --clone<br><br>
+        <span class="term-info"># 2. Install &amp; launch</span><br>
+        <span class="term-prefix">$</span> cd my-clone && npm install<br><br>
+        <span class="term-info"># 3. Clone any website</span><br>
+        <span class="term-prefix">$</span> claude --chrome<br>
+        <span class="term-prefix">&gt;</span> <span class="term-cmd">/clone-website https://linear.app</span><br><br>
+        <span class="term-success">✔ Website cloned successfully!</span><br>
+        <span class="term-info">→ Output: src/components/ (12 components, 2,847 lines)</span>
+      </div>
+    </section>
+
+    <footer>
+      <p>
+        Built by <a href="https://github.com/seanliii">@seanliii</a> · Inspired by
+        <a href="https://github.com/JCodesMore/ai-website-cloner-template" target="_blank">JCodesMore/ai-website-cloner-template</a>
+        (⭐20.7k) · Replicated & deployed by <strong>小蓝虾 🦐🔵</strong>
+      </p>
+      <p style="margin-top: 8px; font-size: 12px;">
+        <a href="https://github.com/JCodesMore/ai-website-cloner-template" target="_blank">GitHub Repo</a> ·
+        <a href="https://youtu.be/O669pVZ_qr0" target="_blank">Demo Video</a> ·
+        MIT License · June 2026
+      </p>
+    </footer>
+  </div>
+
+  <script>
+    const DEMO_STEPS = [
+      { msg: '<span class="term-prefix">$</span> <span class="term-cmd">/clone-website</span> {url}', pct: 2, label: 'Starting clone...' },
+      { msg: '<span class="term-info">ℹ Launching headless browser...</span>', pct: 5, label: 'Launching browser' },
+      { msg: '<span class="term-success">✓</span> Browser ready. Navigating to <span class="term-url">{url}</span>', pct: 10, label: 'Navigating' },
+      { msg: '<span class="term-info">📸 Capturing full-page screenshots (desktop + mobile)...</span>', pct: 15, label: 'Screenshots' },
+      { msg: '<span class="term-success">✓</span> 3 screenshots captured (1440px / 768px / 375px)', pct: 20, label: 'Captured' },
+      { msg: '<span class="term-info">🔍 Inspecting DOM structure...</span>', pct: 25, label: 'DOM inspection' },
+      { msg: '<span class="term-success">✓</span> Found 47 elements, 12 sections, 8 images', pct: 30, label: 'DOM mapped' },
+      { msg: '<span class="term-info">🎨 Extracting design tokens...</span>', pct: 35, label: 'Design tokens' },
+      { msg: '   colors: <span style="color:#6366f1">■</span> #6366f1, <span style="color:#8b5cf6">■</span> #8b5cf6, <span style="color:#f59e0b">■</span> #f59e0b, <span style="color:#22c55e">■</span> #22c55e', pct: 38 },
+      { msg: '   fonts: Inter (300-900), JetBrains Mono (400-600)', pct: 40, label: 'Fonts extracted' },
+      { msg: '   spacing: 4px grid, 60px sections', pct: 42 },
+      { msg: '<span class="term-success">✓</span> Design system extracted → <span class="term-file">design-tokens.json</span>', pct: 45, label: 'Tokens saved' },
+      { msg: '<span class="term-info">📐 Mapping components...</span>', pct: 48, label: 'Component mapping' },
+      { msg: '   [1/12] <span class="term-file">Navbar</span> — sticky, logo + links + CTA', pct: 50 },
+      { msg: '   [2/12] <span class="term-file">Hero</span> — gradient heading + subtitle + input', pct: 53 },
+      { msg: '   [3/12] <span class="term-file">Stats</span> — 4x metric counters', pct: 55 },
+      { msg: '   [4/12] <span class="term-file">Features</span> — 6x icon cards, 2-col grid', pct: 57 },
+      { msg: '   ... 8 more components mapped', pct: 60, label: 'Components mapped' },
+      { msg: '<span class="term-info">⚡ Dispatching parallel builders (4 workers)...</span>', pct: 63, label: 'Building...' },
+      { msg: '   <span class="term-success">✓</span> Worker 1: <span class="term-file">Navbar.tsx</span> built (87 lines)', pct: 68 },
+      { msg: '   <span class="term-success">✓</span> Worker 2: <span class="term-file">Hero.tsx</span> built (124 lines)', pct: 72 },
+      { msg: '   <span class="term-success">✓</span> Worker 3: <span class="term-file">Features.tsx</span> built (156 lines)', pct: 76 },
+      { msg: '   <span class="term-success">✓</span> Worker 4: <span class="term-file">Footer.tsx</span> built (63 lines)', pct: 80 },
+      { msg: '<span class="term-info">🔗 Assembling page layout...</span>', pct: 83, label: 'Assembling' },
+      { msg: '<span class="term-success">✓</span> All 12 components assembled → <span class="term-file">src/app/page.tsx</span>', pct: 88, label: 'Assembled' },
+      { msg: '<span class="term-info">🔎 Running visual diff check...</span>', pct: 90, label: 'Visual diff' },
+      { msg: '<span class="term-success">✓</span> Visual similarity: <span style="color:#22c55e;font-weight:700">96.7%</span> match', pct: 94, label: 'Verified' },
+      { msg: '<span class="term-info">🚀 Starting dev server...</span>', pct: 96, label: 'Starting server' },
+      { msg: '<span class="term-success">✓</span> Dev server running at <span class="term-url">http://localhost:3000</span>', pct: 98 },
+      { msg: '', pct: 99 },
+      { msg: '<span style="color:#22c55e;font-weight:700;font-size:14px">✨ Website cloned successfully!</span>', pct: 100, label: 'Complete!' },
+      { msg: '<span class="term-info">   → 12 components | 2,847 lines | 96.7% visual match</span>', pct: 100 },
+      { msg: '<span class="term-info">   → Time: 4m 12s | Next.js + Tailwind + shadcn/ui</span>', pct: 100 },
+    ];
+
+    let isRunning = false;
+
+    function startClone() {
+      if (isRunning) return;
+      isRunning = true;
+      const url = document.getElementById('urlInput').value || 'https://linear.app';
+      const terminal = document.getElementById('terminal');
+      const btn = document.getElementById('cloneBtn');
+      const progressWrap = document.getElementById('progressWrap');
+      const progressBar = document.getElementById('progressBar');
+      const progressStep = document.getElementById('progressStep');
+      const progressPct = document.getElementById('progressPct');
+
+      terminal.innerHTML = '';
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳</span> Cloning...';
+      progressWrap.classList.add('active');
+
+      let i = 0;
+      function nextStep() {
+        if (i >= DEMO_STEPS.length) {
+          terminal.innerHTML += '<span class="cursor-blink"></span>';
+          btn.disabled = false;
+          btn.innerHTML = '<span>🧬</span> Clone Again';
+          isRunning = false;
+          return;
+        }
+        const step = DEMO_STEPS[i];
+        const line = document.createElement('div');
+        line.className = 'term-line';
+        line.style.animationDelay = '0s';
+        line.innerHTML = step.msg.replace(/{url}/g, url);
+        terminal.appendChild(line);
+        terminal.scrollTop = terminal.scrollHeight;
+
+        progressBar.style.width = step.pct + '%';
+        progressPct.textContent = step.pct + '%';
+        if (step.label) progressStep.textContent = step.label;
+
+        i++;
+        const delay = 200 + Math.random() * 400;
+        setTimeout(nextStep, delay);
+      }
+      nextStep();
+    }
+
+    function copyCode() {
+      const text = `gh repo create my-clone --template JCodesMore/ai-website-cloner-template --clone\ncd my-clone && npm install\nclaude --chrome\n/clone-website https://linear.app`;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.querySelector('.code-copy');
+        btn.textContent = 'Copied!';
+        setTimeout(() => btn.textContent = 'Copy', 2000);
+      });
+    }
+  </script>
+</body>
+</html>
